@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Age Calendar</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<!-- ============ HTML ============ -->
+<body>
+
+<!-- LOGIN / SIGN UP PAGE -->
+<section id="auth">
+  <div class="brand">
+    <span class="bub b1"></span><span class="bub b2"></span><span class="bub b3"></span>
+    <h2>Know your exact age,<br>down to the second.</h2>
+    <p>Enter your date of birth and watch your life counter run live.</p>
+    <ul>
+      <li>Age in years, months and days</li>
+      <li>Total days, hours, minutes and seconds</li>
+      <li>Birthday countdown and calendar</li>
+    </ul>
+  </div>
+  <div class="authside">
+    <div class="box">
+      <div class="logo">🎂</div>
+      <h1 id="atitle">Welcome back</h1>
+      <p class="sub" id="asub">Log in to open your age calendar.</p>
+      <div class="tabs" role="tablist">
+        <button id="tabIn" class="on" role="tab">Log in</button>
+        <button id="tabUp" role="tab">Create account</button>
+      </div>
+      <div class="field fold" id="fName">
+        <label for="name">Full name</label>
+        <input class="inp" id="name" type="text" autocomplete="name" placeholder="Your name">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input class="inp" id="email" type="email" autocomplete="email" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="pass">Password</label>
+        <div class="pw">
+          <input class="inp" id="pass" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+          <button type="button" id="eye">Show</button>
+        </div>
+      </div>
+      <p class="msg" id="amsg" role="alert"></p>
+      <button class="primary" id="abtn">Log in</button>
+      <p class="note">Demo login: accounts are saved only in this browser.</p>
+    </div>
+  </div>
+</section>
+
+<!-- AGE CALENDAR APP -->
+<section id="app" class="hidden">
+  <div class="topbar"><div class="topin">
+    <div class="who"><span id="hello">Hello</span><small id="mail"></small></div>
+    <button class="out-btn" id="logout">Log out</button>
+  </div></div>
+  <div class="wrap">
+    <header class="pg">
+      <h1>Age Calendar</h1>
+      <p class="sub">Type your date of birth to see your exact age, live.</p>
+    </header>
+    <div class="card">
+      <label for="dob">Date of birth</label>
+      <div class="row">
+        <input class="inp" type="text" id="dob" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY">
+        <button class="go" id="go">Calculate</button>
+      </div>
+      <p class="hint">Type digits only, for example 15052000. Slashes are added for you. Press Enter to calculate.</p>
+      <p class="err" id="err" role="alert"></p>
+      <div id="out">
+        <div class="age"><span class="big" id="yrs">0</span><span class="txt">years old</span></div>
+        <p class="detail" id="ymd"></p>
+        <div class="grid">
+          <div class="stat"><b id="tdays">0</b><span>Total days</span></div>
+          <div class="stat"><b id="thours">0</b><span>Total hours</span></div>
+          <div class="stat"><b id="tweeks">0</b><span>Total weeks</span></div>
+          <div class="stat"><b id="tmin">0</b><span>Total minutes</span></div>
+          <div class="stat live"><b id="tsec">0</b><span>Total seconds (live)</span></div>
+          <div class="stat"><b id="wd">-</b><span>Day you were born</span></div>
+        </div>
+        <div class="next" id="next"></div>
+      </div>
+    </div>
+    <div class="card cal">
+      <div class="calhead">
+        <button class="nav" id="prev" aria-label="Previous month">‹</button>
+        <h2 id="mt"></h2>
+        <button class="nav" id="nxt" aria-label="Next month">›</button>
+      </div>
+      <div class="dow" id="dow"></div>
+      <div class="days" id="days"></div>
+      <div class="quick">
+        <button id="tod">Current month</button>
+        <button id="bm">Birthday month</button>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>Birthday</span>
+        <span><i style="background:var(--slate)"></i>Day of birth</span>
+        <span><i style="box-shadow:inset 0 0 0 2px var(--blue)"></i>Today</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ JavaScript ============ -->
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var store={
+  get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},
+  del:function(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+
+/* ---------- Login / Sign up ---------- */
+var mode="in",user=null;
+
+function hash(s){
+  if(window.crypto&&crypto.subtle){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){
+      return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("");
+    });
+  }
+  return Promise.resolve(btoa(unescape(encodeURIComponent(s))));
+}
+function users(){try{return JSON.parse(store.get("users")||"{}")}catch(e){return {}}}
+
+function setMode(m){
+  mode=m;var up=m==="up";
+  $("tabIn").className=up?"":"on";$("tabUp").className=up?"on":"";
+  $("fName").classList.toggle("open",up);
+  $("atitle").textContent=up?"Create your account":"Welcome back";
+  $("asub").textContent=up?"Sign up to save your age calendar.":"Log in to open your age calendar.";
+  $("abtn").textContent=up?"Create account":"Log in";
+  $("pass").autocomplete=up?"new-password":"current-password";
+  $("amsg").textContent="";
+}
+$("tabIn").onclick=function(){setMode("in")};
+$("tabUp").onclick=function(){setMode("up")};
+$("eye").onclick=function(){
+  var p=$("pass"),show=p.type==="password";
+  p.type=show?"text":"password";this.textContent=show?"Hide":"Show";
+};
+["name","email","pass"].forEach(function(id){
+  $(id).addEventListener("keydown",function(e){if(e.key==="Enter")submitAuth()});
+});
+$("abtn").onclick=submitAuth;
+
+function submitAuth(){
+  var email=$("email").value.trim().toLowerCase(),pass=$("pass").value,name=$("name").value.trim(),m=$("amsg");
+  m.textContent="";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){m.textContent="Enter a valid email address.";return}
+  if(pass.length<6){m.textContent="Password must be at least 6 characters.";return}
+  var all=users();
+  if(mode==="up"){
+    if(!name){m.textContent="Enter your full name.";return}
+    if(all[email]){m.textContent="An account with this email already exists. Log in instead.";return}
+    busy(function(){return hash(pass).then(function(h){
+      all[email]={name:name,pw:h};store.set("users",JSON.stringify(all));
+      start(email,name);
+    })});
+  }else{
+    if(!all[email]){m.textContent="No account found for this email. Create an account first.";return}
+    busy(function(){return hash(pass).then(function(h){
+      if(all[email].pw!==h){m.textContent="Incorrect password. Try again.";return}
+      start(email,all[email].name);
+    })});
+  }
+}
+
+function busy(fn){
+  var b=$("abtn");b.classList.add("load");
+  setTimeout(function(){fn().then(function(){b.classList.remove("load")})},650);
+}
+function shakeEl(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
+new MutationObserver(function(){if($("amsg").textContent)shakeEl(document.querySelector(".box"))}).observe($("amsg"),{childList:true,characterData:true,subtree:true});
+new MutationObserver(function(){if($("err").textContent)shakeEl(document.querySelector("#app .row"))}).observe($("err"),{childList:true,characterData:true,subtree:true});
+
+function start(email,name){
+  user={email:email,name:name};
+  store.set("session",email);
+  $("pass").value="";
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+  $("hello").textContent="Hello, "+name.split(" ")[0];
+  $("mail").textContent=email;
+  window.scrollTo(0,0);
+  loadDob();
+}
+$("logout").onclick=function(){
+  store.del("session");user=null;birth=null;
+  if(timer){clearInterval(timer);timer=null}
+  $("out").style.display="none";$("dob").value="";$("err").textContent="";
+  $("app").classList.add("hidden");$("auth").classList.remove("hidden");
+  setMode("in");
+};
+
+/* ---------- Age calendar ---------- */
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+var birth=null,vy,vm,timer=null,counting=false;
+var fmt=function(n){return Math.floor(n).toLocaleString("en-US")};
+
+SHORT.forEach(function(s){var d=document.createElement("div");d.textContent=s;$("dow").appendChild(d)});
+
+$("dob").addEventListener("input",function(){
+  var d=this.value.replace(/\D/g,"").slice(0,8),o=d.slice(0,2);
+  if(d.length>2)o+="/"+d.slice(2,4);
+  if(d.length>4)o+="/"+d.slice(4);
+  this.value=o;
+});
+$("dob").addEventListener("keydown",function(e){if(e.key==="Enter")calc()});
+
+function parse(v){
+  var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v);
+  if(!m)return null;
+  var d=+m[1],mo=+m[2],y=+m[3],dt=new Date(y,mo-1,d);
+  if(y<1900||dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return null;
+  return dt;
+}
+function ymd(b,n){
+  var y=n.getFullYear()-b.getFullYear(),m=n.getMonth()-b.getMonth(),d=n.getDate()-b.getDate();
+  if(d<0){m--;d+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}
+  if(m<0){y--;m+=12}
+  return{y:y,m:m,d:d};
+}
+function tick(){
+  if(!birth)return;
+  var n=new Date(),s=(n-birth)/1000,a=ymd(birth,n);
+  if(!counting)$("yrs").textContent=a.y;
+  $("ymd").textContent=a.y+" years, "+a.m+" months, "+a.d+" days";
+  $("tdays").textContent=fmt(s/86400);
+  $("thours").textContent=fmt(s/3600);
+  $("tweeks").textContent=fmt(s/604800);
+  $("tmin").textContent=fmt(s/60);
+  $("tsec").textContent=fmt(s);
+  var ts=$("tsec");ts.classList.remove("pulse");void ts.offsetWidth;ts.classList.add("pulse");
+  $("wd").textContent=DAYS[birth.getDay()];
+  var today=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  var nb=new Date(n.getFullYear(),birth.getMonth(),birth.getDate());
+  if(nb<today)nb=new Date(n.getFullYear()+1,birth.getMonth(),birth.getDate());
+  var left=Math.round((nb-today)/86400000);
+  $("next").textContent=left===0?"Happy birthday! Today is your special day. 🎉":"Your next birthday is in "+left+" day"+(left===1?"":"s")+", on "+DAYS[nb.getDay()]+", "+MONTHS[nb.getMonth()]+" "+nb.getDate()+", "+nb.getFullYear()+".";
+}
+function render(){
+  $("mt").textContent=MONTHS[vm]+" "+vy;
+  var box=$("days");box.innerHTML="";box.classList.remove("slide");void box.offsetWidth;box.classList.add("slide");
+  var first=new Date(vy,vm,1).getDay(),dim=new Date(vy,vm+1,0).getDate(),t=new Date();
+  for(var i=0;i<first;i++)box.appendChild(document.createElement("div"));
+  for(var d=1;d<=dim;d++){
+    var c=document.createElement("div");c.className="d";c.textContent=d;c.style.animationDelay=(d*9)+"ms";
+    if(vy===t.getFullYear()&&vm===t.getMonth()&&d===t.getDate())c.className+=" today";
+    if(birth&&birth.getMonth()===vm&&birth.getDate()===d){
+      if(birth.getFullYear()===vy)c.className+=" born";
+      else if(birth.getFullYear()<vy)c.className+=" bday";
+    }
+    box.appendChild(c);
+  }
+}
+function calc(){
+  $("err").textContent="";
+  var v=$("dob").value;
+  if(!v){$("err").textContent="Enter your date of birth as DD/MM/YYYY.";return}
+  var b=parse(v);
+  if(!b){$("err").textContent="That date is not valid. Use DD/MM/YYYY, for example 15/05/2000.";return}
+  if(b>new Date()){$("err").textContent="Date of birth cannot be in the future.";return}
+  birth=b;$("out").style.display="block";
+  if(user)store.set("dob:"+user.email,v);
+  var t=new Date();vy=t.getFullYear();vm=t.getMonth();
+  tick();render();reveal();
+  if(timer)clearInterval(timer);
+  timer=setInterval(tick,1000);
+}
+function reveal(){
+  var o=$("out");o.classList.remove("show");void o.offsetWidth;o.classList.add("show");
+  var target=ymd(birth,new Date()).y,el=$("yrs"),t0=performance.now(),dur=1200;
+  counting=true;
+  (function step(now){
+    var p=Math.min((now-t0)/dur,1),e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(target*e);
+    if(p<1)requestAnimationFrame(step);else{counting=false;el.textContent=target}
+  })(t0);
+  confetti(60);
+}
+function confetti(n){
+  var cols=["#1D4ED8","#60A5FA","#F59E0B","#10B981","#EC4899","#334155"];
+  for(var i=0;i<n;i++){
+    var c=document.createElement("i");c.className="confetti";
+    c.style.left=(Math.random()*100)+"vw";
+    c.style.background=cols[i%cols.length];
+    c.style.borderRadius=Math.random()>.5?"50%":"2px";
+    c.style.setProperty("--dx",((Math.random()-.5)*160)+"px");
+    c.style.animationDuration=(2.2+Math.random()*2)+"s";
+    c.style.animationDelay=(Math.random()*.5)+"s";
+    document.body.appendChild(c);
+    setTimeout(function(x){x.remove()},5200,c);
+  }
+}
+function loadDob(){
+  var t=new Date();vy=t.getFullYear();vm=t.getMonth();render();
+  var s=user&&store.get("dob:"+user.email);
+  if(s){$("dob").value=s;calc()}
+}
+function shift(n){vm+=n;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}render()}
+$("go").onclick=calc;
+$("prev").onclick=function(){shift(-1)};
+$("nxt").onclick=function(){shift(1)};
+$("tod").onclick=function(){var t=new Date();vy=t.getFullYear();vm=t.getMonth();render()};
+$("bm").onclick=function(){
+  if(!birth){$("err").textContent="Enter your date of birth first.";return}
+  vm=birth.getMonth();vy=new Date().getFullYear();render();
+};
+
+/* ---------- Auto login if a session exists ---------- */
+var sess=store.get("session"),all=users();
+if(sess&&all[sess])start(sess,all[sess].name);
+})();
+</script>
+</body>
+</html>
